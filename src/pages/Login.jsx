@@ -20,6 +20,13 @@ function Login({ onLogin, showToast }) {
   const isStudentRole = role === 'student'
   const isAdminRole = role === 'admin'
 
+  function changeRole(nextRole) {
+    setRole(nextRole)
+    if (nextRole !== 'admin') {
+      setAccessCode('')
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     if (isSubmitting) return
@@ -90,14 +97,14 @@ function Login({ onLogin, showToast }) {
           <button
             type="button"
             className={isStudentRole ? 'ghost selected' : 'ghost'}
-            onClick={() => setRole('student')}
+            onClick={() => changeRole('student')}
           >
             Student
           </button>
           <button
             type="button"
             className={isAdminRole ? 'ghost selected' : 'ghost'}
-            onClick={() => setRole('admin')}
+            onClick={() => changeRole('admin')}
           >
             Administrator
           </button>
