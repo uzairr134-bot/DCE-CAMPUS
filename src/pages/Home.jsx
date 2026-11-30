@@ -4,12 +4,14 @@ import Header from '../components/Header.jsx'
 import EmergencyBar from '../components/EmergencyBar.jsx'
 import StatCard from '../components/StatCard.jsx'
 import IssueCard from '../components/IssueCard.jsx'
-import { api } from '../api.js'
+import Modal from '../components/Modal.jsx'
+import { api, assetUrl } from '../api.js'
 
 function Home({ currentUser, onLogout, showToast }) {
   const navigate = useNavigate()
   const [issues, setIssues] = useState([])
   const [issueFilter, setIssueFilter] = useState('All')
+  const [activeIssueId, setActiveIssueId] = useState(null)
   const reportsRef = useRef(null)
 
   useEffect(() => {
@@ -39,6 +41,8 @@ function Home({ currentUser, onLogout, showToast }) {
   const totalCount = issues.length
   const visibleIssues = issueFilter === 'All' ? issues : issues.filter((issue) => issue.status === issueFilter)
   const recentIssues = visibleIssues.slice(0, 4)
+  const activeIssue = issues.find((issue) => issue.id === activeIssueId) || null
+  const canResolveActiveIssue = activeIssue && currentUser.role === 'student' && currentUser.id === activeIssue.reportedById && activeIssue.status !== 'Resolved'
 
   function goToAdminFiltered(filter) {
     navigate('/admin', { state: { filter } })
@@ -47,6 +51,10 @@ function Home({ currentUser, onLogout, showToast }) {
   function showIssueFilter(filter) {
     setIssueFilter(filter)
     requestAnimationFrame(() => reportsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+
+  function openIssue(issue) {
+    setActiveIssueId(issue.id)
   }
 
   return (
@@ -75,11 +83,32 @@ function Home({ currentUser, onLogout, showToast }) {
         </div>
         <div className="issues-grid">
           {recentIssues.length === 0 && <p>No reports have been filed yet.</p>}
-          {recentIssues.map((issue, index) => (
-            <IssueCard key={index} issue={issue} currentUser={currentUser} onResolve={resolveIssue} />
+          {recentIssues.map((issue) => (
+            <IssueCard key={issue.id} issue={issue} currentUser={currentUser} onResolve={resolveIssue} onOpen={() => openIssue(issue)} />
           ))}
         </div>
       </main>
+
+      {activeIssue && (
+        <Modal onClose={() => setActiveIssueId(null)}>
+          <h2>{activeIssue.title}</h2>
+          <div className="detail-grid">
+            <div className="detail-item"><small>Status</small>{activeIssue.status}</div>
+            <div className="detail-item"><small>Priority</small>{activeIssue.priority}</div>
+            <div className="detail-item"><small>Location</small>{activeIssue.location}</div>
+            <div className="detail-item"><small>Category</small>{activeIssue.category}</div>
+          </div>
+          <p>{activeIssue.description}</p>
+          {activeIssue.photoUrl && <img className="issue-photo" src={assetUrl(activeIssue.photoUrl)} alt={`Photo for ${activeIssue.title}`} />}
+          {canResolveActiveIssue ? (
+            <button className="primary" type="button" onClick={() => resolveIssue(activeIssue.id)}>Mark as resolved</button>
+          ) : activeIssue.status === 'Resolved' ? (
+            <p>This issue is marked as resolved.</p>
+          ) : currentUser.role === 'student' ? (
+            <p>Only the student who reported this issue can mark it resolved.</p>
+          ) : null}
+        </Modal>
+      )}
     </div>
   )
 }
