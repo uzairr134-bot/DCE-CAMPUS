@@ -27,9 +27,17 @@ function Report({ currentUser, onLogout, showToast }) {
     e.preventDefault()
     try {
       const { id } = await api.createIssue({ title, category, location, priority, description, notifyBuzzer })
+      if (photo) {
+        try {
+          await api.uploadPhoto(id, photo)
+        } catch (photoError) {
+          showToast(`Report submitted, but photo upload failed: ${photoError.message}`)
+          navigate('/home')
+          return
+        }
+      }
       showToast('Report submitted successfully!')
       navigate('/home')
-      if (photo) api.uploadPhoto(id, photo).catch(() => {})
     } catch (requestError) {
       showToast(requestError.message)
     }
