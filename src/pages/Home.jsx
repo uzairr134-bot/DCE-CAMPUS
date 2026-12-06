@@ -39,10 +39,10 @@ function Home({ currentUser, onLogout, showToast }) {
   const resolvedCount = issues.filter((i) => i.status === 'Resolved').length
   const assignedCount = issues.filter((i) => i.status === 'Assigned').length
   const totalCount = issues.length
-  const visibleIssues = issueFilter === 'All' ? issues : issues.filter((issue) => issue.status === issueFilter)
+  const visibleIssues = issueFilter === 'All' ? issues : issues.filter((issue) => issueFilter === 'Open' ? issue.status !== 'Resolved' : issue.status === issueFilter)
   const recentIssues = visibleIssues.slice(0, 4)
   const activeIssue = issues.find((issue) => issue.id === activeIssueId) || null
-  const canResolveActiveIssue = activeIssue && currentUser.role === 'student' && currentUser.id === activeIssue.reportedById && activeIssue.status !== 'Resolved'
+  const canResolveActiveIssue = activeIssue && currentUser.role === 'student' && String(currentUser.id) === String(activeIssue.reportedById) && activeIssue.status !== 'Resolved'
 
   function goToAdminFiltered(filter) {
     navigate('/admin', { state: { filter } })
@@ -71,8 +71,8 @@ function Home({ currentUser, onLogout, showToast }) {
         </section>
 
         <div className="cards">
-          <StatCard label="Open issues" value={openCount} onClick={() => goToAdminFiltered('Open')} />
-          <StatCard label="High priority" value={highCount} onClick={() => goToAdminFiltered('High')} />
+          <StatCard label="Open issues" value={openCount} onClick={() => showIssueFilter('Open')} />
+          <StatCard label="High priority" value={highCount} onClick={() => showIssueFilter('High')} />
           <StatCard label="Resolved issues" value={resolvedCount} onClick={() => showIssueFilter('Resolved')} />
           <StatCard label="Assigned issues" value={assignedCount} onClick={() => showIssueFilter('Assigned')} />
           <StatCard label="Total issues" value={totalCount} onClick={() => showIssueFilter('All')} />
@@ -99,13 +99,18 @@ function Home({ currentUser, onLogout, showToast }) {
             <div className="detail-item"><small>Category</small>{activeIssue.category}</div>
           </div>
           <p>{activeIssue.description}</p>
-          {activeIssue.photoUrl && <img className="issue-photo" src={assetUrl(activeIssue.photoUrl)} alt={`Photo for ${activeIssue.title}`} />}
+          {activeIssue.photoUrl && (
+            <a href={assetUrl(activeIssue.photoUrl)} target="_blank" rel="noreferrer" aria-label="Open report photo full screen">
+              <img className="issue-photo" src={assetUrl(activeIssue.photoUrl)} alt={`Photo for ${activeIssue.title}`} style={{ maxHeight: 'none', maxWidth: '100%', objectFit: 'contain', cursor: 'zoom-in' }} />
+              <span>Open photo full screen ↗</span>
+            </a>
+          )}
           {canResolveActiveIssue ? (
-            <button className="primary" type="button" onClick={() => resolveIssue(activeIssue.id)}>Mark as resolved</button>
+            <button className="primary issue-resolve" type="button" onClick={() => resolveIssue(activeIssue.id)}>Mark as resolved</button>
           ) : activeIssue.status === 'Resolved' ? (
             <p>This issue is marked as resolved.</p>
           ) : currentUser.role === 'student' ? (
-            <p>Only the student who reported this issue can mark it resolved.</p>
+            <p>Only the student who filed this report can mark it resolved.</p>
           ) : null}
         </Modal>
       )}

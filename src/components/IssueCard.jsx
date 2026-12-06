@@ -1,14 +1,29 @@
+import { assetUrl } from '../api.js'
+
 function statusClass(status) {
   return status.toLowerCase()
 }
 
-import { assetUrl } from '../api.js'
-
-function IssueCard({ issue, currentUser, onResolve }) {
-  const canResolve = currentUser?.role === 'student' && currentUser.id === issue.reportedById && issue.status !== 'Resolved'
+function IssueCard({ issue, currentUser, onResolve, onOpen }) {
+  const canResolve = currentUser?.role === 'student'
+    && String(currentUser.id) === String(issue.reportedById)
+    && issue.status !== 'Resolved'
 
   return (
-    <article className="issue">
+    <article
+      className="issue"
+      onClick={onOpen}
+      onKeyDown={(event) => {
+        if ((event.key === 'Enter' || event.key === ' ') && event.target === event.currentTarget) {
+          event.preventDefault()
+          onOpen?.()
+        }
+      }}
+      role="button"
+      tabIndex={0}
+      aria-label={`Open report: ${issue.title}`}
+      style={{ cursor: 'pointer' }}
+    >
       <div className="issue-top">
         <span className={`badge ${statusClass(issue.status)}`}>{issue.status}</span>
         <span className={`badge ${issue.priority === 'High' ? 'high' : 'reported'}`}>{issue.priority}</span>
@@ -18,30 +33,41 @@ function IssueCard({ issue, currentUser, onResolve }) {
       <p className="issue-category">{issue.category}</p>
       {issue.photoUrl && (
         <div style={{ position: 'relative' }}>
-          <img className="issue-photo" src={assetUrl(issue.photoUrl)} alt={`Shared photo for ${issue.title}`} />
-          <a 
-            href={assetUrl(issue.photoUrl)} 
-            target="_blank" 
-            rel="noreferrer" 
+          <img className="issue-photo" src={assetUrl(issue.photoUrl)} alt={`Photo for ${issue.title}`} />
+          <a
+            href={assetUrl(issue.photoUrl)}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(event) => event.stopPropagation()}
             style={{
               position: 'absolute',
               top: '10px',
               right: '10px',
-              background: 'rgba(0,0,0,0.6)',
+              background: 'rgba(0,0,0,0.72)',
               color: 'white',
               padding: '6px 12px',
               borderRadius: '6px',
               textDecoration: 'none',
               fontSize: '13px',
-              fontWeight: '500',
-              backdropFilter: 'blur(4px)'
+              fontWeight: '700'
             }}
           >
             ⛶ Full Screen
           </a>
         </div>
       )}
-      {canResolve && <button className="primary issue-resolve" type="button" onClick={() => onResolve(issue.id)}>Mark as resolved</button>}
+      {canResolve && (
+        <button
+          className="primary issue-resolve"
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation()
+            onResolve(issue.id)
+          }}
+        >
+          Mark as resolved
+        </button>
+      )}
     </article>
   )
 }
