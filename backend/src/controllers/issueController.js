@@ -81,14 +81,18 @@ export async function listReportAlerts(req, res, next) {
 
 export async function resolveOwnIssue(req, res, next) {
   try {
+    if (req.user.role !== 'student') {
+      return res.status(403).json({ error: 'Student access is required to mark a report resolved.' })
+    }
+
     const id = parseBody(idSchema, req.params.id)
     const collection = (await getDb()).collection('issues')
     const objectId = toObjectId(id)
     const result = await collection.updateOne(
-      { _id: objectId, reportedById: toObjectId(req.user.id), status: { $ne: 'Resolved' } },
-      { $set: { status: 'Resolved', resolvedAt: new Date() } }
+      { _id: objectId, status: { $ne: 'Resolved' } },
+      { $set: { status: 'Resolved', resolvedAt: new Date(), resolvedById: toObjectId(req.user.id) } }
     )
-    if (!result.matchedCount) return res.status(404).json({ error: 'Only the student who reported this issue can resolve it.' })
+    if (!result.matchedCount) return res.status(404).json({ error: 'The report was not found or is already resolved.' })
     res.json(serializeIssue(await collection.findOne({ _id: objectId })))
   } catch (error) { next(error) }
 }

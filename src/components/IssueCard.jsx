@@ -28,7 +28,7 @@ function IssueCard({ issue, currentUser, onResolve, onOpen }) {
       </div>
       <h3>{issue.title}</h3>
       <p>📍 {issue.location}</p>
-      <p className="issue-category">{issue.category}</p>
+      <p class="issue-category">{issue.category}</p>
       {issue.photoUrl && (
         <div style={{ position: 'relative' }}>
           <img className="issue-photo" src={assetUrl(issue.photoUrl)} alt={`Photo for ${issue.title}`} />
@@ -37,18 +37,7 @@ function IssueCard({ issue, currentUser, onResolve, onOpen }) {
             target="_blank"
             rel="noreferrer"
             onClick={(event) => event.stopPropagation()}
-            style={{
-              position: 'absolute',
-              top: '10px',
-              right: '10px',
-              background: 'rgba(0,0,0,0.72)',
-              color: 'white',
-              padding: '6px 12px',
-              borderRadius: '6px',
-              textDecoration: 'none',
-              fontSize: '13px',
-              fontWeight: '700'
-            }}
+            className="issue-fullscreen"
           >
             ⛶ Full Screen
           </a>

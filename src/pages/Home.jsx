@@ -19,7 +19,18 @@ function Home({ currentUser, onLogout, showToast }) {
       navigate('/login')
       return
     }
-    api.getIssues().then(setIssues).catch(() => setIssues([]))
+
+    async function loadIssues() {
+      try {
+        const latestIssues = await api.getIssues()
+        setIssues(latestIssues)
+      } catch (requestError) {
+        showToast(requestError.message)
+        setIssues([])
+      }
+    }
+
+    loadIssues()
   }, [currentUser])
 
   async function resolveIssue(id) {
@@ -27,6 +38,7 @@ function Home({ currentUser, onLogout, showToast }) {
       const updatedIssue = await api.resolveIssue(id)
       setIssues((currentIssues) => currentIssues.map((issue) => issue.id === updatedIssue.id ? updatedIssue : issue))
       showToast('Issue marked as resolved.')
+      if (activeIssueId === id) setActiveIssueId(null)
     } catch (requestError) {
       showToast(requestError.message)
     }
@@ -42,11 +54,6 @@ function Home({ currentUser, onLogout, showToast }) {
   const visibleIssues = issueFilter === 'All' ? issues : issues.filter((issue) => issueFilter === 'Open' ? issue.status !== 'Resolved' : issue.status === issueFilter)
   const recentIssues = visibleIssues.slice(0, 4)
   const activeIssue = issues.find((issue) => issue.id === activeIssueId) || null
-  const canResolveActiveIssue = activeIssue && currentUser.role === 'student' && activeIssue.status !== 'Resolved'
-
-  function goToAdminFiltered(filter) {
-    navigate('/admin', { state: { filter } })
-  }
 
   function showIssueFilter(filter) {
     setIssueFilter(filter)
@@ -101,11 +108,10 @@ function Home({ currentUser, onLogout, showToast }) {
           <p>{activeIssue.description}</p>
           {activeIssue.photoUrl && (
             <a href={assetUrl(activeIssue.photoUrl)} target="_blank" rel="noreferrer" aria-label="Open report photo full screen">
-              <img className="issue-photo" src={assetUrl(activeIssue.photoUrl)} alt={`Photo for ${activeIssue.title}`} style={{ maxHeight: 'none', maxWidth: '100%', objectFit: 'contain', cursor: 'zoom-in' }} />
-              <span>Open photo full screen ↗</span>
+              <img className="issue-photo" src={assetUrl(activeIssue.photoUrl)} alt={`Photo for ${activeIssue.title}`} />
             </a>
           )}
-          {canResolveActiveIssue ? (
+          {currentUser.role === 'student' && activeIssue.status !== 'Resolved' ? (
             <button className="primary issue-resolve" type="button" onClick={() => resolveIssue(activeIssue.id)}>Mark as resolved</button>
           ) : activeIssue.status === 'Resolved' ? (
             <p>This issue is marked as resolved.</p>
