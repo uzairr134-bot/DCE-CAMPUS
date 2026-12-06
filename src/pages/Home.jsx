@@ -42,7 +42,7 @@ function Home({ currentUser, onLogout, showToast }) {
   const visibleIssues = issueFilter === 'All' ? issues : issues.filter((issue) => issueFilter === 'Open' ? issue.status !== 'Resolved' : issue.status === issueFilter)
   const recentIssues = visibleIssues.slice(0, 4)
   const activeIssue = issues.find((issue) => issue.id === activeIssueId) || null
-  const canResolveActiveIssue = activeIssue && currentUser.role === 'student' && String(currentUser.id) === String(activeIssue.reportedById) && activeIssue.status !== 'Resolved'
+  const canResolveActiveIssue = activeIssue && currentUser.role === 'student' && activeIssue.status !== 'Resolved'
 
   function goToAdminFiltered(filter) {
     navigate('/admin', { state: { filter } })
@@ -109,8 +109,6 @@ function Home({ currentUser, onLogout, showToast }) {
             <button className="primary issue-resolve" type="button" onClick={() => resolveIssue(activeIssue.id)}>Mark as resolved</button>
           ) : activeIssue.status === 'Resolved' ? (
             <p>This issue is marked as resolved.</p>
-          ) : currentUser.role === 'student' ? (
-            <p>Only the student who filed this report can mark it resolved.</p>
           ) : null}
         </Modal>
       )}

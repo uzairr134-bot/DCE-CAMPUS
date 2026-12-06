@@ -5,9 +5,7 @@ function statusClass(status) {
 }
 
 function IssueCard({ issue, currentUser, onResolve, onOpen }) {
-  const canResolve = currentUser?.role === 'student'
-    && String(currentUser.id) === String(issue.reportedById)
-    && issue.status !== 'Resolved'
+  const canResolve = currentUser?.role === 'student' && issue.status !== 'Resolved'
 
   return (
     <article
